@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "notes": {
+    "8de8a2f12dca54678704cc8d7aab7ca3466b47c8": {
+      "title": "New user-guide site",
+      "details": [
+        "Single-page site that renders the BOLLOCKS user guide, with a sidebar listing all guide pages."
+      ]
+    },
+    "a5ebf2f71357355efefe2397477a1d5491f3f55f": {
+      "title": "Sidebar page list now follows the guide's own index",
+      "details": [
+        "The page list is generated from the links in the guide's README, so the sidebar can't drift out of sync with the docs."
+      ]
+    },
+    "86d6039d7a3f2849bc54b582105f01c4306421b3": {
+      "title": "README updated to match the correct local development port",
+      "details": [
+        "Developer-facing documentation fix only; no change to the site itself."
+      ]
+    },
+    "f5c6c8d9271c4952f96e6103c013c83dc87117cd": {
+      "title": "Release pipeline tooling updated",
+      "details": [
+        "Internal release and deploy scripting; no visible change to the site."
+      ]
+    },
+    "b687449549324418c723b1f87a615a8994dc1f81": {
+      "title": "Guide pages move to the top nav; right panel shows page contents",
+      "details": [
+        "Guide page links moved from the sidebar into the site header, collapsing to a menu on small screens.",
+        "The right panel now lists the sections of the current page ('On this page') and highlights the section you're viewing as you scroll."
+      ]
+    },
+    "a5cf03c2929e813385ec69ad2d2e944aba81af18": {
+      "title": "Guide pages grouped under a 'Guide' menu in the top navigation",
+      "details": [
+        "All guide pages now sit in a dropdown under a single 'Guide' item in the site header."
+      ]
+    },
+    "e3c9396f70303936a859107cc0b19f15f58312ae": {
+      "title": "Top navigation groups come from the guide's sidebar file",
+      "details": [
+        "Group headings in docs/user/_sidebar.md become dropdown menus in the top nav, with their pages as children; ungrouped pages appear as plain top-level links.",
+        "If the sidebar file isn't available yet, the nav falls back to a single flat 'Guide' dropdown built from the README index."
+      ]
+    },
+    "3c5fc6ed92b731892fc726cff01621400f698a2e": {
+      "title": "Docs updated: navigation is driven by the sidebar file",
+      "details": [
+        "Documentation change only, reflecting how the top navigation is now generated."
+      ]
+    },
+    "81c9253fc321c7f93d7779a36ca04d263ed80802": {
+      "title": "Cache-busting extended to shared header and footer assets",
+      "details": [
+        "Shared shell files (header, footer, styles, scripts) are also versioned per release, fixing stale shared assets after deploys."
+      ]
+    },
+    "3ba60d4e3f6f04963154730127cf5e63b3489dfc": {
+      "title": "Local shell assets in development; duplicate on-page links removed",
+      "details": [
+        "In local development, the shared header, footer and styles load from the local machine, so shell changes show up immediately.",
+        "The 'On this page:' quick-links line at the top of each doc is no longer shown, since the right-hand contents panel covers it."
+      ]
+    }
+  },
+  "updatedAt": "2027-01-01T19:27:57.622Z"
+}
