@@ -12,7 +12,9 @@ rendered client-side from `docs/user/` in
   subheader, `.page-layout` with `.container` + `.sidebar--sticky`, footer)
 - `js/site.js` — fetches markdown from `raw.githubusercontent.com`, renders
   with marked (CDN), hash-routes pages, builds the sidebar nav from the
-  local `*.md` links in `docs/user/README.md`
+  local `*.md` links in `docs/user/README.md`. ```` ```mermaid ```` fences
+  render as diagrams (mermaid from CDN, dark theme, loaded only when a
+  page has one)
 - `css/site.css` — overrides only; `shared.css` from the root site loads first
 
 ## Conventions

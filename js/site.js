@@ -215,6 +215,45 @@
         headings.forEach(function (h) { spy.observe(h); });
     }
 
+    // ---- mermaid -------------------------------------------------------------
+    // ```mermaid fences become diagrams. The library loads from the CDN only
+    // when a page actually has one.
+
+    var mermaidLoading = null;
+
+    function loadMermaid() {
+        if (window.mermaid) return Promise.resolve();
+        if (!mermaidLoading) {
+            mermaidLoading = new Promise(function (resolve, reject) {
+                var s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+                s.onload = function () {
+                    window.mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+                    resolve();
+                };
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+        return mermaidLoading;
+    }
+
+    function renderMermaid(container) {
+        var blocks = container.querySelectorAll('pre > code.language-mermaid');
+        if (!blocks.length) return;
+        blocks.forEach(function (code) {
+            var pre = code.parentNode;
+            var div = document.createElement('div');
+            div.className = 'mermaid';
+            div.textContent = code.textContent;
+            pre.parentNode.replaceChild(div, pre);
+        });
+        loadMermaid().then(function () {
+            window.mermaid.run({ nodes: container.querySelectorAll('.mermaid') })
+                .catch(function (e) { console.warn('mermaid render failed', e); });
+        }).catch(function (e) { console.warn('mermaid failed to load', e); });
+    }
+
     // ---- markdown post-processing -------------------------------------------
 
     function githubSlug(text) {
@@ -309,6 +348,7 @@
             docEl.innerHTML = marked.parse(md);
             postProcess(docEl);
             wrapInPanels(docEl);
+            renderMermaid(docEl);
             markActive(file);
             buildToc(docEl);
 

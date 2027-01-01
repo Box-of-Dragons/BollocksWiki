@@ -44,3 +44,14 @@
 .docnav li.toc-sub a.active {
     color: var(--primary-dark);
 }
+
+/* Mermaid diagrams */
+.mermaid {
+    text-align: center;
+    overflow-x: auto;
+    margin: 10px 0;
+}
+.mermaid svg {
+    max-width: 100%;
+    height: auto;
+}
