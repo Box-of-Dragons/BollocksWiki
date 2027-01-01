@@ -15,7 +15,12 @@
 (function () {
     'use strict';
 
-    var BRANCH = 'dev';
+    // ?ref=<branch> renders the guide from another ref — e.g. previewing a
+    // docs PR before it merges:  /?ref=feat/my-docs#/Getting-Started.md
+    var BRANCH = (function () {
+        var m = (location.search || '').match(/[?&]ref=([\w./-]+)/);
+        return m ? decodeURIComponent(m[1]) : 'dev';
+    })();
     var RAW = 'https://raw.githubusercontent.com/XanthiaJo/BOLLOCKS/' + BRANCH + '/docs/user/';
     var BLOB = 'https://github.com/XanthiaJo/BOLLOCKS/blob/' + BRANCH + '/docs/user/';
     var TREE = 'https://github.com/XanthiaJo/BOLLOCKS/tree/' + BRANCH + '/docs/user/';
