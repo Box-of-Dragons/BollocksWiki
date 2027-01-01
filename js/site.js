@@ -366,6 +366,9 @@
 
             var h1 = docEl.querySelector('h1');
             var title = navTitles[file] || (h1 ? h1.textContent : file);
+            // A leading h1 that just repeats the subheader title is noise —
+            // drop it (e.g. roadmap.md's own '# Roadmap').
+            if (h1 && h1.textContent.trim().toLowerCase() === title.trim().toLowerCase()) h1.remove();
             titleEl.textContent = title;
             document.title = 'BOLLOCKS — ' + title;
 
