@@ -55,3 +55,10 @@
     max-width: 100%;
     height: auto;
 }
+
+/* Inline code inside headings — the chip look dwarfs heading text at h2 size */
+h2 code, h3 code, h4 code {
+    font-size: 0.72em;
+    padding: 0.12em 0.32em;
+    vertical-align: baseline;
+}
