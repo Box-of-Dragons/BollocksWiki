@@ -21,6 +21,6 @@ rendered client-side from `docs/user/` in
 - Match the family shell — see the StructuredChaos umbrella repo's
   `docs/ui.md` for the shared layout/CSS conventions.
 - Conventional Commits drive the family's versioning/changelog tooling.
-- Sidebar order/titles come from `docs/user/README.md`'s link list in the
-  BOLLOCKS repo — don't hardcode a page list here; if the fetch fails the
-  nav falls back to the GitHub contents API, then a graceful error.
+- Nav groups/order/titles are owned by `docs/user/_sidebar.md` in the
+  BOLLOCKS repo — don't hardcode a page list here; if it 404s the nav
+  falls back to README.md's index links as a single 'Guide' dropdown.
