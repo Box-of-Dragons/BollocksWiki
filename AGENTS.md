@@ -12,7 +12,9 @@ rendered client-side from `docs/user/` in
   subheader, `.page-layout` with `.container` + `.sidebar--sticky`, footer)
 - `js/site.js` — fetches markdown from `raw.githubusercontent.com`, renders
   with marked (CDN), hash-routes pages, builds the sidebar nav from the
-  local `*.md` links in `docs/user/README.md`
+  local `*.md` links in `docs/user/README.md`. ```` ```mermaid ```` fences
+  render as diagrams (mermaid from CDN, loaded only when a
+  page has one)
 - `css/site.css` — overrides only; `shared.css` from the root site loads first
 
 ## Conventions
@@ -24,3 +26,7 @@ rendered client-side from `docs/user/` in
 - Nav groups/order/titles are owned by `docs/user/_sidebar.md` in the
   BOLLOCKS repo — don't hardcode a page list here; if it 404s the nav
   falls back to README.md's index links as a single 'Guide' dropdown.
+  The trailing **Roadmap** nav item is the one exception — it renders
+  `docs/roadmap.md` (auto-generated from `roadmap:*` issues) via
+  `EXTRA_PAGES` in site.js, the map for renderable pages outside
+  `docs/user/`.

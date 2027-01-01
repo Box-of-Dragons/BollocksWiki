@@ -44,3 +44,59 @@
 .docnav li.toc-sub a.active {
     color: var(--primary-dark);
 }
+
+/* Mermaid diagrams */
+.mermaid {
+    text-align: center;
+    overflow-x: auto;
+    margin: 10px 0;
+}
+.mermaid svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Inline code inside headings — no chip, just quieter monospace */
+h2 code, h3 code, h4 code {
+    font-size: 0.62em;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-weight: 400;
+    vertical-align: baseline;
+}
+
+/* '— <code>' tails re-render on their own line under the heading */
+h2 code.hsub, h3 code.hsub, h4 code.hsub {
+    display: block;
+    font-size: 0.58em;
+    margin-top: 4px;
+    color: var(--body-light);
+}
+
+/* Task-list items: the checkbox takes the marker slot — suppress the
+   en-dash and park the box at the left edge so wrapped lines keep the
+   hanging indent */
+ul > li:has(> input[type="checkbox"])::before {
+    content: none;
+}
+ul > li > input[type="checkbox"] {
+    position: absolute;
+    left: 0;
+    top: 0.45em;
+    margin: 0;
+}
+
+/* Collapsed 'Shipped' history — a quiet footnote under the open items */
+#doc details {
+    margin-top: 14px;
+}
+#doc details summary {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--body-light);
+    cursor: pointer;
+}
+#doc details[open] summary {
+    margin-bottom: 6px;
+}

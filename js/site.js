@@ -29,6 +29,13 @@
     var RAW, BLOB, TREE;
     var DEFAULT_PAGE = 'README.md';
 
+    // Renderable pages that live outside docs/user/ — file → repo path.
+    var EXTRA_PAGES = { 'roadmap.md': 'docs/roadmap.md' };
+
+    function pagePath(file) {
+        return EXTRA_PAGES[file] || 'docs/user/' + file;
+    }
+
     function setRef(ref) {
         BRANCH = ref;
         RAW = RAW_BASE + ref + '/docs/user/';
@@ -57,14 +64,14 @@
 
     function fail(msg, file) {
         docEl.innerHTML = '<div class="panel panel--padded"><p>' + msg +
-            (file ? ' You can read the source directly: <a href="' + BLOB + file +
+            (file ? ' You can read the source directly: <a href="' + BLOB_BASE + BRANCH + '/' + pagePath(file) +
             '" target="_blank" rel="noopener noreferrer">' + file + '</a>.' :
             ' The source lives in <a href="' + TREE + '" target="_blank" rel="noopener noreferrer">docs/user</a>.') +
             '</p></div>';
     }
 
     function fetchMd(file) {
-        return fetch(RAW + file).then(function (res) {
+        return fetch(RAW_BASE + BRANCH + '/' + pagePath(file)).then(function (res) {
             if (!res.ok) throw new Error(String(res.status));
             return res.text();
         });
@@ -76,7 +83,7 @@
     // parents (linked to their first page), '- [Title](File.md)' lines are
     // the children. Ungrouped items are plain top-level links.
 
-    var navTitles = {};
+    var navTitles = { 'roadmap.md': 'Roadmap' };
 
     function parseSidebar(md) {
         var groups = [];
@@ -123,6 +130,7 @@
                 '<div class="main-nav-submenu">' +
                 g.items.map(subItem).join('') + '</div></div>';
         });
+        html += '<div class="main-nav-item"><a class="main-nav-link" href="#/roadmap.md">Roadmap</a></div>';
         mainNav.innerHTML = html;
     }
 
@@ -215,6 +223,45 @@
         headings.forEach(function (h) { spy.observe(h); });
     }
 
+    // ---- mermaid -------------------------------------------------------------
+    // ```mermaid fences become diagrams. The library loads from the CDN only
+    // when a page actually has one.
+
+    var mermaidLoading = null;
+
+    function loadMermaid() {
+        if (window.mermaid) return Promise.resolve();
+        if (!mermaidLoading) {
+            mermaidLoading = new Promise(function (resolve, reject) {
+                var s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+                s.onload = function () {
+                    window.mermaid.initialize({ startOnLoad: false, theme: 'default' });
+                    resolve();
+                };
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+        return mermaidLoading;
+    }
+
+    function renderMermaid(container) {
+        var blocks = container.querySelectorAll('pre > code.language-mermaid');
+        if (!blocks.length) return;
+        blocks.forEach(function (code) {
+            var pre = code.parentNode;
+            var div = document.createElement('div');
+            div.className = 'mermaid';
+            div.textContent = code.textContent;
+            pre.parentNode.replaceChild(div, pre);
+        });
+        loadMermaid().then(function () {
+            window.mermaid.run({ nodes: container.querySelectorAll('.mermaid') })
+                .catch(function (e) { console.warn('mermaid render failed', e); });
+        }).catch(function (e) { console.warn('mermaid failed to load', e); });
+    }
+
     // ---- markdown post-processing -------------------------------------------
 
     function githubSlug(text) {
@@ -223,7 +270,11 @@
             .replace(/\s+/g, '-');
     }
 
-    function postProcess(container) {
+    function postProcess(container, file) {
+        var fileDir = pagePath(file).replace(/[^/]+$/, '');
+        var fileBlob = BLOB_BASE + BRANCH + '/' + fileDir;
+        var fileTree = TREE_BASE + BRANCH + '/' + fileDir;
+        var fileRaw = RAW_BASE + BRANCH + '/' + fileDir;
         // The docs carry a manual 'On this page:' quick-links line after the
         // h1 — redundant with the right-panel TOC, so drop it at render time.
         container.querySelectorAll('p').forEach(function (p) {
@@ -240,6 +291,15 @@
             seen[slug] = (seen[slug] || 0) + 1;
             if (seen[slug] > 1) slug += '-' + (seen[slug] - 1);
             if (!h.id) h.id = slug;
+            // A trailing '— <code>' (roadmap's 'Section — file.html') drops
+            // to a sub-line under the heading text.
+            var code = h.lastElementChild;
+            var prev = code && code.previousSibling;
+            if (code && code.tagName === 'CODE' && prev &&
+                prev.nodeType === Node.TEXT_NODE && /—\s*$/.test(prev.textContent)) {
+                prev.textContent = prev.textContent.replace(/—\s*$/, '');
+                code.classList.add('hsub');
+            }
         });
 
         container.querySelectorAll('a[href]').forEach(function (a) {
@@ -253,14 +313,14 @@
                     // local guide page → hash route
                     a.setAttribute('href', '#/' + parts[0] + (parts[1] ? '#' + parts[1] : ''));
                 } else {
-                    // a .md outside docs/user (e.g. ../../AGENTS.md) → GitHub
-                    a.href = new URL(parts[0], BLOB).href + (parts[1] ? '#' + parts[1] : '');
+                    // a .md outside the page's dir (e.g. ../../AGENTS.md) → GitHub
+                    a.href = new URL(parts[0], fileBlob).href + (parts[1] ? '#' + parts[1] : '');
                     a.target = '_blank';
                     a.rel = 'noopener noreferrer';
                 }
             } else if (href.charAt(0) !== '#') {
                 // any other relative link (dirs, files) → GitHub tree view
-                a.href = new URL(href, TREE).href;
+                a.href = new URL(href, fileTree).href;
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
             }
@@ -269,7 +329,7 @@
         container.querySelectorAll('img').forEach(function (img) {
             var src = img.getAttribute('src');
             if (src && !/^(https?:|data:|blob:|\/)/i.test(src)) {
-                img.src = new URL(src, RAW).href;
+                img.src = new URL(src, fileRaw).href;
             }
         });
     }
@@ -307,18 +367,22 @@
         docEl.innerHTML = '<div class="panel panel--padded"><p>Loading…</p></div>';
         fetchMd(file).then(function (md) {
             docEl.innerHTML = marked.parse(md);
-            postProcess(docEl);
+            postProcess(docEl, file);
             wrapInPanels(docEl);
+            renderMermaid(docEl);
             markActive(file);
             buildToc(docEl);
 
             var h1 = docEl.querySelector('h1');
             var title = navTitles[file] || (h1 ? h1.textContent : file);
+            // A leading h1 that just repeats the subheader title is noise —
+            // drop it (e.g. roadmap.md's own '# Roadmap').
+            if (h1 && h1.textContent.trim().toLowerCase() === title.trim().toLowerCase()) h1.remove();
             titleEl.textContent = title;
             document.title = 'BOLLOCKS — ' + title;
 
             if (srcEl) {
-                srcEl.innerHTML = '<a href="' + BLOB + file +
+                srcEl.innerHTML = '<a href="' + BLOB_BASE + BRANCH + '/' + pagePath(file) +
                     '" target="_blank" rel="noopener noreferrer">View ' + file + ' on GitHub</a>';
             }
 
