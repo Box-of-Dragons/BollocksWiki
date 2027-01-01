@@ -29,6 +29,13 @@
     var RAW, BLOB, TREE;
     var DEFAULT_PAGE = 'README.md';
 
+    // Renderable pages that live outside docs/user/ — file → repo path.
+    var EXTRA_PAGES = { 'roadmap.md': 'docs/roadmap.md' };
+
+    function pagePath(file) {
+        return EXTRA_PAGES[file] || 'docs/user/' + file;
+    }
+
     function setRef(ref) {
         BRANCH = ref;
         RAW = RAW_BASE + ref + '/docs/user/';
@@ -57,14 +64,14 @@
 
     function fail(msg, file) {
         docEl.innerHTML = '<div class="panel panel--padded"><p>' + msg +
-            (file ? ' You can read the source directly: <a href="' + BLOB + file +
+            (file ? ' You can read the source directly: <a href="' + BLOB_BASE + BRANCH + '/' + pagePath(file) +
             '" target="_blank" rel="noopener noreferrer">' + file + '</a>.' :
             ' The source lives in <a href="' + TREE + '" target="_blank" rel="noopener noreferrer">docs/user</a>.') +
             '</p></div>';
     }
 
     function fetchMd(file) {
-        return fetch(RAW + file).then(function (res) {
+        return fetch(RAW_BASE + BRANCH + '/' + pagePath(file)).then(function (res) {
             if (!res.ok) throw new Error(String(res.status));
             return res.text();
         });
@@ -76,7 +83,7 @@
     // parents (linked to their first page), '- [Title](File.md)' lines are
     // the children. Ungrouped items are plain top-level links.
 
-    var navTitles = {};
+    var navTitles = { 'roadmap.md': 'Roadmap' };
 
     function parseSidebar(md) {
         var groups = [];
@@ -123,6 +130,7 @@
                 '<div class="main-nav-submenu">' +
                 g.items.map(subItem).join('') + '</div></div>';
         });
+        html += '<div class="main-nav-item"><a class="main-nav-link" href="#/roadmap.md">Roadmap</a></div>';
         mainNav.innerHTML = html;
     }
 
@@ -262,7 +270,11 @@
             .replace(/\s+/g, '-');
     }
 
-    function postProcess(container) {
+    function postProcess(container, file) {
+        var fileDir = pagePath(file).replace(/[^/]+$/, '');
+        var fileBlob = BLOB_BASE + BRANCH + '/' + fileDir;
+        var fileTree = TREE_BASE + BRANCH + '/' + fileDir;
+        var fileRaw = RAW_BASE + BRANCH + '/' + fileDir;
         // The docs carry a manual 'On this page:' quick-links line after the
         // h1 — redundant with the right-panel TOC, so drop it at render time.
         container.querySelectorAll('p').forEach(function (p) {
@@ -292,14 +304,14 @@
                     // local guide page → hash route
                     a.setAttribute('href', '#/' + parts[0] + (parts[1] ? '#' + parts[1] : ''));
                 } else {
-                    // a .md outside docs/user (e.g. ../../AGENTS.md) → GitHub
-                    a.href = new URL(parts[0], BLOB).href + (parts[1] ? '#' + parts[1] : '');
+                    // a .md outside the page's dir (e.g. ../../AGENTS.md) → GitHub
+                    a.href = new URL(parts[0], fileBlob).href + (parts[1] ? '#' + parts[1] : '');
                     a.target = '_blank';
                     a.rel = 'noopener noreferrer';
                 }
             } else if (href.charAt(0) !== '#') {
                 // any other relative link (dirs, files) → GitHub tree view
-                a.href = new URL(href, TREE).href;
+                a.href = new URL(href, fileTree).href;
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
             }
@@ -308,7 +320,7 @@
         container.querySelectorAll('img').forEach(function (img) {
             var src = img.getAttribute('src');
             if (src && !/^(https?:|data:|blob:|\/)/i.test(src)) {
-                img.src = new URL(src, RAW).href;
+                img.src = new URL(src, fileRaw).href;
             }
         });
     }
@@ -346,7 +358,7 @@
         docEl.innerHTML = '<div class="panel panel--padded"><p>Loading…</p></div>';
         fetchMd(file).then(function (md) {
             docEl.innerHTML = marked.parse(md);
-            postProcess(docEl);
+            postProcess(docEl, file);
             wrapInPanels(docEl);
             renderMermaid(docEl);
             markActive(file);
@@ -358,7 +370,7 @@
             document.title = 'BOLLOCKS — ' + title;
 
             if (srcEl) {
-                srcEl.innerHTML = '<a href="' + BLOB + file +
+                srcEl.innerHTML = '<a href="' + BLOB_BASE + BRANCH + '/' + pagePath(file) +
                     '" target="_blank" rel="noopener noreferrer">View ' + file + ' on GitHub</a>';
             }
 
