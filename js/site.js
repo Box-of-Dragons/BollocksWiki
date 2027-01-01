@@ -325,9 +325,27 @@
         }
     }
 
+    // ---- footer version ----------------------------------------------------
+    // The footer's right slot (shared site-footer.js, [data-footer-version])
+    // shows the BOLLOCKS version these docs render from — package.json at BRANCH.
+
+    function loadVersion() {
+        fetch('https://raw.githubusercontent.com/XanthiaJo/BOLLOCKS/' + BRANCH + '/package.json')
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .then(function (pkg) {
+                if (!pkg || !pkg.version) return;
+                window.BUILD_INFO = { version: pkg.version, commit: BRANCH };
+                if (window.updateSiteFooterVersion) window.updateSiteFooterVersion();
+                var el = document.querySelector('[data-footer-version]');
+                if (el) el.textContent = 'v' + pkg.version + ' (' + BRANCH + ')';
+            })
+            .catch(function () {});
+    }
+
     buildNav().catch(function () {
         // The single placeholder 'Guide' nav item from SITE_HEADER stays.
     }).then(route);
+    loadVersion();
 
     window.addEventListener('hashchange', route);
 })();
