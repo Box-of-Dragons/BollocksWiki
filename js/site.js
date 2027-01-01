@@ -2,10 +2,10 @@
  *
  * Fetches the guide pages from docs/user/ in XanthiaJo/BOLLOCKS (dev) over
  * raw.githubusercontent.com and renders them client-side with marked —
- * same convention as the StructuredChaos credits page. The sidebar page
+ * same convention as the StructuredChaos credits page. The top nav page
  * list is parsed out of docs/user/README.md's own links, so there is no
  * nav manifest to keep in sync — a page added to the guide's index joins
- * the nav automatically.
+ * the nav automatically. The right panel is the current page's TOC.
  *
  * Routing is hash-based:  #/Getting-Started.md  loads that page,
  * #/Page.md#anchor scrolls to a heading after render, and a bare #anchor
@@ -22,7 +22,7 @@
     var DEFAULT_PAGE = 'README.md';
 
     var docEl = document.getElementById('doc');
-    var navEl = document.getElementById('docnav');
+    var tocEl = document.getElementById('doctoc');
     var srcEl = document.getElementById('docsrc');
     var titleEl = document.getElementById('guide-title');
 
@@ -46,8 +46,9 @@
         });
     }
 
-    // ---- sidebar ------------------------------------------------------------
-    // The nav is the set of local *.md links in README.md, in document order
+    // ---- top nav ------------------------------------------------------------
+    // The page list is injected into the shared site header's #main-nav —
+    // the set of local *.md links in README.md, in document order
     // (deduplicated). Local = a bare filename, no path — links that reach
     // outside docs/user (../, ../../AGENTS.md) are page content, not nav.
 
@@ -68,15 +69,17 @@
     }
 
     function renderNav(items) {
-        var html = '<ul>';
-        html += '<li><a href="#/' + DEFAULT_PAGE + '">Guide home</a></li>';
+        var mainNav = document.getElementById('main-nav');
+        if (!mainNav) return;
+        var html = '<div class="main-nav-item"><a class="main-nav-link" href="#/' +
+            DEFAULT_PAGE + '">Guide home</a></div>';
         items.forEach(function (it) {
             if (it.file === DEFAULT_PAGE) return;
             navTitles[it.file] = it.title;
-            html += '<li><a href="#/' + it.file + '">' + it.title + '</a></li>';
+            html += '<div class="main-nav-item"><a class="main-nav-link" href="#/' +
+                it.file + '">' + it.title + '</a></div>';
         });
-        html += '</ul>';
-        navEl.innerHTML = html;
+        mainNav.innerHTML = html;
     }
 
     function buildNav(md) {
@@ -99,13 +102,52 @@
     }
 
     function markActive(file) {
-        if (!navEl) return;
-        navEl.querySelectorAll('a').forEach(function (a) {
+        var mainNav = document.getElementById('main-nav');
+        if (!mainNav) return;
+        mainNav.querySelectorAll('a').forEach(function (a) {
             var match = a.getAttribute('href') === '#/' + file;
             a.classList.toggle('active', match);
             if (match) a.setAttribute('aria-current', 'page');
             else a.removeAttribute('aria-current');
         });
+    }
+
+    // ---- table of contents (right panel) --------------------------------------
+    // The current page's h2/h3 headings as anchor links, with a scroll-spy
+    // that highlights the section in view.
+
+    var spy = null;
+
+    function markTocActive(id) {
+        tocEl.querySelectorAll('a').forEach(function (a) {
+            a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+        });
+    }
+
+    function buildToc(container) {
+        if (spy) { spy.disconnect(); spy = null; }
+        var headings = Array.prototype.slice.call(
+            container.querySelectorAll('h2, h3'));
+        if (!headings.length) {
+            tocEl.innerHTML = '<p class="body">No sections.</p>';
+            return;
+        }
+        var html = '<ul>';
+        headings.forEach(function (h) {
+            var cls = h.tagName === 'H3' ? ' class="toc-sub"' : '';
+            html += '<li' + cls + '><a href="#' + h.id + '">' +
+                h.textContent + '</a></li>';
+        });
+        html += '</ul>';
+        tocEl.innerHTML = html;
+
+        if (!('IntersectionObserver' in window)) return;
+        spy = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (en.isIntersecting) markTocActive(en.target.id);
+            });
+        }, { rootMargin: '-10% 0px -75% 0px' });
+        headings.forEach(function (h) { spy.observe(h); });
     }
 
     // ---- markdown post-processing -------------------------------------------
@@ -193,6 +235,7 @@
             postProcess(docEl);
             wrapInPanels(docEl);
             markActive(file);
+            buildToc(docEl);
 
             var h1 = docEl.querySelector('h1');
             var title = navTitles[file] || (h1 ? h1.textContent : file);
@@ -229,8 +272,7 @@
     fetchMd(DEFAULT_PAGE).then(function (md) {
         return buildNav(md);
     }).catch(function () {
-        navEl.innerHTML = '<p class="body">Page list unavailable — <a href="' + TREE +
-            '" target="_blank" rel="noopener noreferrer">browse on GitHub</a>.</p>';
+        // The single placeholder 'Guide' nav item from SITE_HEADER stays.
     }).then(route);
 
     window.addEventListener('hashchange', route);

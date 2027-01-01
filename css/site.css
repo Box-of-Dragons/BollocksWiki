@@ -34,15 +34,13 @@
     font-weight: 600;
 }
 
-.docnav-group {
-    margin: 12px 8px 4px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+.docnav li.toc-sub a {
+    padding-left: 20px;
+    font-size: 0.9em;
     color: var(--body-light);
 }
 
-.docnav-group:first-child {
-    margin-top: 2px;
+.docnav li.toc-sub a:hover,
+.docnav li.toc-sub a.active {
+    color: var(--primary-dark);
 }
