@@ -69,7 +69,7 @@ h2 code, h3 code, h4 code {
 /* '— <code>' tails re-render on their own line under the heading */
 h2 code.hsub, h3 code.hsub, h4 code.hsub {
     display: block;
-    font-size: 0.48em;
-    margin-top: 3px;
-    color: var(--secondary-dark);
+    font-size: 0.58em;
+    margin-top: 4px;
+    color: var(--body-light);
 }
