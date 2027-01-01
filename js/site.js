@@ -205,6 +205,16 @@
     }
 
     function postProcess(container) {
+        // The docs carry a manual 'On this page:' quick-links line after the
+        // h1 — redundant with the right-panel TOC, so drop it at render time.
+        container.querySelectorAll('p').forEach(function (p) {
+            var strong = p.firstElementChild;
+            if (strong && strong.tagName === 'STRONG' &&
+                /^on this page/i.test(strong.textContent)) {
+                p.remove();
+            }
+        });
+
         var seen = {};
         container.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(function (h) {
             var slug = githubSlug(h.textContent);
