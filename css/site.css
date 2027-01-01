@@ -74,11 +74,15 @@ h2 code.hsub, h3 code.hsub, h4 code.hsub {
     color: var(--body-light);
 }
 
-/* Task-list items already carry a checkbox — drop the en-dash marker
-   and the padding that made room for it */
-ul > li:has(> input[type="checkbox"]) {
-    padding-left: 0;
-}
+/* Task-list items: the checkbox takes the marker slot — suppress the
+   en-dash and park the box at the left edge so wrapped lines keep the
+   hanging indent */
 ul > li:has(> input[type="checkbox"])::before {
     content: none;
+}
+ul > li > input[type="checkbox"] {
+    position: absolute;
+    left: 0;
+    top: 0.45em;
+    margin: 0;
 }
