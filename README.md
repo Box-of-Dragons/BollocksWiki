@@ -3,10 +3,10 @@
 The BOLLOCKS site in the Structured Chaos family — hosts the user guide.
 
 `index.html` renders the markdown pages in
-[`docs/user/`](https://github.com/XanthiaJo/BOLLOCKS/tree/dev/docs/user) of the
+[`docs/user/`](https://github.com/XanthiaJo/BOLLOCKS/tree/master/docs/user) of the
 BOLLOCKS repo, fetched live from `raw.githubusercontent.com` and parsed with
 [marked](https://marked.js.org/) (CDN). The top nav is driven by
-[`docs/user/_sidebar.md`](https://github.com/XanthiaJo/BOLLOCKS/blob/dev/docs/user/_sidebar.md)
+[`docs/user/_sidebar.md`](https://github.com/XanthiaJo/BOLLOCKS/blob/master/docs/user/_sidebar.md)
 in that repo — `**Group**` lines become dropdown parents, the `- [Title](File.md)`
 links their children. Falls back to `README.md`'s index links if it's missing.
 Docs edits go live on next page load, no site deploy needed.

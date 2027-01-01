@@ -1,6 +1,6 @@
 /* site.js — BOLLOCKS user-guide renderer.
  *
- * Fetches the guide pages from docs/user/ in XanthiaJo/BOLLOCKS (dev) over
+ * Fetches the guide pages from docs/user/ in XanthiaJo/BOLLOCKS (master) over
  * raw.githubusercontent.com and renders them client-side with marked —
  * same convention as the StructuredChaos credits page. The top nav is
  * driven by docs/user/_sidebar.md — its '**Group**' headings become
@@ -17,14 +17,33 @@
 
     // ?ref=<branch> renders the guide from another ref — e.g. previewing a
     // docs PR before it merges:  /?ref=feat/my-docs#/Getting-Started.md
+    // Default is master; while the guide only exists on dev (pre-release),
+    // the site probes master and falls back until the docs land there.
     var BRANCH = (function () {
         var m = (location.search || '').match(/[?&]ref=([\w./-]+)/);
-        return m ? decodeURIComponent(m[1]) : 'dev';
+        return m ? decodeURIComponent(m[1]) : null;
     })();
-    var RAW = 'https://raw.githubusercontent.com/XanthiaJo/BOLLOCKS/' + BRANCH + '/docs/user/';
-    var BLOB = 'https://github.com/XanthiaJo/BOLLOCKS/blob/' + BRANCH + '/docs/user/';
-    var TREE = 'https://github.com/XanthiaJo/BOLLOCKS/tree/' + BRANCH + '/docs/user/';
+    var RAW_BASE = 'https://raw.githubusercontent.com/XanthiaJo/BOLLOCKS/';
+    var BLOB_BASE = 'https://github.com/XanthiaJo/BOLLOCKS/blob/';
+    var TREE_BASE = 'https://github.com/XanthiaJo/BOLLOCKS/tree/';
+    var RAW, BLOB, TREE;
     var DEFAULT_PAGE = 'README.md';
+
+    function setRef(ref) {
+        BRANCH = ref;
+        RAW = RAW_BASE + ref + '/docs/user/';
+        BLOB = BLOB_BASE + ref + '/docs/user/';
+        TREE = TREE_BASE + ref + '/docs/user/';
+        var srcTree = document.getElementById('srctree');
+        if (srcTree) srcTree.href = TREE;
+    }
+
+    function pickRef() {
+        if (BRANCH) { setRef(BRANCH); return Promise.resolve(); }
+        return fetch(RAW_BASE + 'master/docs/user/' + DEFAULT_PAGE, { method: 'HEAD' })
+            .then(function (res) { setRef(res.ok ? 'master' : 'dev'); })
+            .catch(function () { setRef('dev'); });
+    }
 
     var docEl = document.getElementById('doc');
     var tocEl = document.getElementById('doctoc');
@@ -330,7 +349,7 @@
     // shows the BOLLOCKS version these docs render from — package.json at BRANCH.
 
     function loadVersion() {
-        fetch('https://raw.githubusercontent.com/XanthiaJo/BOLLOCKS/' + BRANCH + '/package.json')
+        fetch(RAW_BASE + BRANCH + '/package.json')
             .then(function (res) { return res.ok ? res.json() : null; })
             .then(function (pkg) {
                 if (!pkg || !pkg.version) return;
@@ -342,10 +361,12 @@
             .catch(function () {});
     }
 
-    buildNav().catch(function () {
-        // The single placeholder 'Guide' nav item from SITE_HEADER stays.
-    }).then(route);
-    loadVersion();
+    pickRef().then(function () {
+        buildNav().catch(function () {
+            // The single placeholder 'Guide' nav item from SITE_HEADER stays.
+        }).then(route);
+        loadVersion();
+    });
 
     window.addEventListener('hashchange', route);
 })();

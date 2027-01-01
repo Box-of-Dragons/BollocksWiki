@@ -6,7 +6,7 @@ Guidance for coding agents working in this repository.
 
 The `bollocks.structuredchaos.dev` static site — the BOLLOCKS user guide,
 rendered client-side from `docs/user/` in
-[XanthiaJo/BOLLOCKS](https://github.com/XanthiaJo/BOLLOCKS) (branch `dev`).
+[XanthiaJo/BOLLOCKS](https://github.com/XanthiaJo/BOLLOCKS) (branch `master`; `?ref=` overrides — e.g. `?ref=dev`).
 
 - `index.html` — single page, family shell (global bar, site header,
   subheader, `.page-layout` with `.container` + `.sidebar--sticky`, footer)
