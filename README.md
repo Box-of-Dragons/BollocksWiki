@@ -5,8 +5,8 @@ The BOLLOCKS site in the Structured Chaos family — hosts the user guide.
 `index.html` renders the markdown pages in
 [`docs/user/`](https://github.com/XanthiaJo/BOLLOCKS/tree/dev/docs/user) of the
 BOLLOCKS repo, fetched live from `raw.githubusercontent.com` and parsed with
-[marked](https://marked.js.org/) (CDN). The sidebar page list comes from
-`docs/user/_sidebar.md` in that repo, so the nav versions with the docs —
+[marked](https://marked.js.org/) (CDN). The sidebar page list is parsed from
+`docs/user/README.md`'s own index links, so there is no nav manifest —
 docs edits go live on next page load, no site deploy needed.
 
 - Routing is hash-based: `#/Getting-Started.md`, `#/Page.md#anchor`.

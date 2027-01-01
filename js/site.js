@@ -2,8 +2,10 @@
  *
  * Fetches the guide pages from docs/user/ in XanthiaJo/BOLLOCKS (dev) over
  * raw.githubusercontent.com and renders them client-side with marked —
- * same convention as the StructuredChaos credits page, plus a sidebar nav
- * driven by docs/user/_sidebar.md so the page list versions with the docs.
+ * same convention as the StructuredChaos credits page. The sidebar page
+ * list is parsed out of docs/user/README.md's own links, so there is no
+ * nav manifest to keep in sync — a page added to the guide's index joins
+ * the nav automatically.
  *
  * Routing is hash-based:  #/Getting-Started.md  loads that page,
  * #/Page.md#anchor scrolls to a heading after render, and a bare #anchor
@@ -13,8 +15,10 @@
     'use strict';
 
     var BRANCH = 'dev';
-    var BASE = 'https://raw.githubusercontent.com/XanthiaJo/BOLLOCKS/' + BRANCH + '/docs/user/';
-    var SRC_BASE = 'https://github.com/XanthiaJo/BOLLOCKS/blob/' + BRANCH + '/docs/user/';
+    var RAW = 'https://raw.githubusercontent.com/XanthiaJo/BOLLOCKS/' + BRANCH + '/docs/user/';
+    var BLOB = 'https://github.com/XanthiaJo/BOLLOCKS/blob/' + BRANCH + '/docs/user/';
+    var TREE = 'https://github.com/XanthiaJo/BOLLOCKS/tree/' + BRANCH + '/docs/user/';
+    var CONTENTS_API = 'https://api.github.com/repos/XanthiaJo/BOLLOCKS/contents/docs/user?ref=' + BRANCH;
     var DEFAULT_PAGE = 'README.md';
 
     var docEl = document.getElementById('doc');
@@ -29,46 +33,69 @@
 
     function fail(msg, file) {
         docEl.innerHTML = '<div class="panel panel--padded"><p>' + msg +
-            (file ? ' You can read the source directly: <a href="' + SRC_BASE + file +
+            (file ? ' You can read the source directly: <a href="' + BLOB + file +
             '" target="_blank" rel="noopener noreferrer">' + file + '</a>.' :
-            ' The source lives in <a href="https://github.com/XanthiaJo/BOLLOCKS/tree/' + BRANCH +
-            '/docs/user" target="_blank" rel="noopener noreferrer">docs/user</a>.') + '</p></div>';
+            ' The source lives in <a href="' + TREE + '" target="_blank" rel="noopener noreferrer">docs/user</a>.') +
+            '</p></div>';
     }
 
     function fetchMd(file) {
-        return fetch(BASE + file).then(function (res) {
+        return fetch(RAW + file).then(function (res) {
             if (!res.ok) throw new Error(String(res.status));
             return res.text();
         });
     }
 
     // ---- sidebar ------------------------------------------------------------
-    // _sidebar.md format: '**Group**' heading lines and '- [Title](File.md)'
-    // items. Group-less items still render; order is file order.
+    // The nav is the set of local *.md links in README.md, in document order
+    // (deduplicated). Local = a bare filename, no path — links that reach
+    // outside docs/user (../, ../../AGENTS.md) are page content, not nav.
+
+    var navTitles = {};
+
+    function localPageLinks(md) {
+        var seen = {};
+        var items = [];
+        var re = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+        var m;
+        while ((m = re.exec(md))) {
+            var href = m[2];
+            if (!/^[\w-]+\.md$/i.test(href) || seen[href]) continue;
+            seen[href] = true;
+            items.push({ title: m[1], file: href });
+        }
+        return items;
+    }
+
+    function renderNav(items) {
+        var html = '<ul>';
+        html += '<li><a href="#/' + DEFAULT_PAGE + '">Guide home</a></li>';
+        items.forEach(function (it) {
+            if (it.file === DEFAULT_PAGE) return;
+            navTitles[it.file] = it.title;
+            html += '<li><a href="#/' + it.file + '">' + it.title + '</a></li>';
+        });
+        html += '</ul>';
+        navEl.innerHTML = html;
+    }
 
     function buildNav(md) {
-        var html = '';
-        var openGroup = false;
-        md.split(/\r?\n/).forEach(function (line) {
-            var t = line.trim();
-            var gm = t.match(/^\*\*(.+?)\*\*\s*:?\s*$/);
-            if (gm) {
-                if (openGroup) html += '</ul>';
-                html += '<div class="docnav-group">' + gm[1] + '</div><ul>';
-                openGroup = true;
-                return;
-            }
-            var im = t.match(/^-\s+\[(.+?)\]\((.+?)\)/);
-            if (!im) return;
-            if (!openGroup) { html += '<ul>'; openGroup = true; }
-            var href = /^https?:\/\//i.test(im[2])
-                ? im[2]
-                : '#/' + im[2];
-            var ext = /^https?:/i.test(im[2]) ? ' target="_blank" rel="noopener noreferrer"' : '';
-            html += '<li><a href="' + href + '"' + ext + '>' + im[1] + '</a></li>';
+        var items = localPageLinks(md);
+        if (items.length > 1) {
+            renderNav(items);
+            return;
+        }
+        // README gave us nothing — fall back to the directory listing.
+        return fetch(CONTENTS_API).then(function (res) {
+            if (!res.ok) throw new Error(String(res.status));
+            return res.json();
+        }).then(function (files) {
+            var pages = files
+                .filter(function (f) { return /^[\w-]+\.md$/i.test(f.name) && f.name !== DEFAULT_PAGE; })
+                .sort(function (a, b) { return a.name.localeCompare(b.name); })
+                .map(function (f) { return { title: f.name.replace(/\.md$/i, '').replace(/-/g, ' '), file: f.name }; });
+            renderNav(pages);
         });
-        if (openGroup) html += '</ul>';
-        navEl.innerHTML = html || '<p class="body">Could not read the page list.</p>';
     }
 
     function markActive(file) {
@@ -100,19 +127,32 @@
 
         container.querySelectorAll('a[href]').forEach(function (a) {
             var href = a.getAttribute('href');
-            if (/^https?:\/\//i.test(href)) {
+            if (/^(https?:|mailto:)/i.test(href)) {
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
             } else if (/\.md($|#)/i.test(href)) {
                 var parts = href.split('#');
-                a.setAttribute('href', '#/' + parts[0] + (parts[1] ? '#' + parts[1] : ''));
+                if (/^[\w-]+\.md$/i.test(parts[0])) {
+                    // local guide page → hash route
+                    a.setAttribute('href', '#/' + parts[0] + (parts[1] ? '#' + parts[1] : ''));
+                } else {
+                    // a .md outside docs/user (e.g. ../../AGENTS.md) → GitHub
+                    a.href = new URL(parts[0], BLOB).href + (parts[1] ? '#' + parts[1] : '');
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                }
+            } else if (href.charAt(0) !== '#') {
+                // any other relative link (dirs, files) → GitHub tree view
+                a.href = new URL(href, TREE).href;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
             }
         });
 
         container.querySelectorAll('img').forEach(function (img) {
             var src = img.getAttribute('src');
             if (src && !/^(https?:|data:|blob:|\/)/i.test(src)) {
-                img.src = new URL(src, BASE).href;
+                img.src = new URL(src, RAW).href;
             }
         });
     }
@@ -142,8 +182,6 @@
 
     // ---- page loading / routing ----------------------------------------------
 
-    var navTitles = {};
-
     function loadPage(file, anchor) {
         file = file || DEFAULT_PAGE;
         if (!/^[\w-]+(\.md)?$/i.test(file)) file = DEFAULT_PAGE;
@@ -162,7 +200,7 @@
             document.title = 'BOLLOCKS — ' + title;
 
             if (srcEl) {
-                srcEl.innerHTML = '<a href="' + SRC_BASE + file +
+                srcEl.innerHTML = '<a href="' + BLOB + file +
                     '" target="_blank" rel="noopener noreferrer">View ' + file + ' on GitHub</a>';
             }
 
@@ -188,14 +226,11 @@
         }
     }
 
-    fetchMd('_sidebar.md').then(function (md) {
-        buildNav(md);
-        navEl.querySelectorAll('a[href^="#/"]').forEach(function (a) {
-            navTitles[a.getAttribute('href').slice(2)] = a.textContent;
-        });
+    fetchMd(DEFAULT_PAGE).then(function (md) {
+        return buildNav(md);
     }).catch(function () {
-        navEl.innerHTML = '<p class="body">Page list unavailable — <a href="' +
-            'https://github.com/XanthiaJo/BOLLOCKS/tree/' + BRANCH + '/docs/user">browse on GitHub</a>.</p>';
+        navEl.innerHTML = '<p class="body">Page list unavailable — <a href="' + TREE +
+            '" target="_blank" rel="noopener noreferrer">browse on GitHub</a>.</p>';
     }).then(route);
 
     window.addEventListener('hashchange', route);
