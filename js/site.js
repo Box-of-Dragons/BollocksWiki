@@ -228,7 +228,7 @@
                 var s = document.createElement('script');
                 s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
                 s.onload = function () {
-                    window.mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+                    window.mermaid.initialize({ startOnLoad: false, theme: 'default' });
                     resolve();
                 };
                 s.onerror = reject;
