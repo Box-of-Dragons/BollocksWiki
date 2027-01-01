@@ -65,3 +65,11 @@ h2 code, h3 code, h4 code {
     font-weight: 400;
     vertical-align: baseline;
 }
+
+/* '— <code>' tails re-render on their own line under the heading */
+h2 code.hsub, h3 code.hsub, h4 code.hsub {
+    display: block;
+    font-size: 0.48em;
+    margin-top: 3px;
+    color: var(--secondary-dark);
+}

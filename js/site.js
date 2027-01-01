@@ -291,6 +291,15 @@
             seen[slug] = (seen[slug] || 0) + 1;
             if (seen[slug] > 1) slug += '-' + (seen[slug] - 1);
             if (!h.id) h.id = slug;
+            // A trailing '— <code>' (roadmap's 'Section — file.html') drops
+            // to a sub-line under the heading text.
+            var code = h.lastElementChild;
+            var prev = code && code.previousSibling;
+            if (code && code.tagName === 'CODE' && prev &&
+                prev.nodeType === Node.TEXT_NODE && /—\s*$/.test(prev.textContent)) {
+                prev.textContent = prev.textContent.replace(/—\s*$/, '');
+                code.classList.add('hsub');
+            }
         });
 
         container.querySelectorAll('a[href]').forEach(function (a) {
