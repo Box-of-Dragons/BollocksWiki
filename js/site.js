@@ -71,14 +71,16 @@
     function renderNav(items) {
         var mainNav = document.getElementById('main-nav');
         if (!mainNav) return;
-        var html = '<div class="main-nav-item"><a class="main-nav-link" href="#/' +
-            DEFAULT_PAGE + '">Guide home</a></div>';
+        var html = '<div class="main-nav-item has-submenu">' +
+            '<a class="main-nav-link" href="#/' + DEFAULT_PAGE + '">Guide</a>' +
+            '<div class="main-nav-submenu">';
         items.forEach(function (it) {
             if (it.file === DEFAULT_PAGE) return;
             navTitles[it.file] = it.title;
-            html += '<div class="main-nav-item"><a class="main-nav-link" href="#/' +
-                it.file + '">' + it.title + '</a></div>';
+            html += '<a class="main-nav-submenu-link" href="#/' + it.file +
+                '">' + it.title + '</a>';
         });
+        html += '</div></div>';
         mainNav.innerHTML = html;
     }
 
@@ -104,12 +106,20 @@
     function markActive(file) {
         var mainNav = document.getElementById('main-nav');
         if (!mainNav) return;
-        mainNav.querySelectorAll('a').forEach(function (a) {
+        var childOn = false;
+        mainNav.querySelectorAll('.main-nav-submenu-link').forEach(function (a) {
             var match = a.getAttribute('href') === '#/' + file;
             a.classList.toggle('active', match);
-            if (match) a.setAttribute('aria-current', 'page');
+            if (match) { childOn = true; a.setAttribute('aria-current', 'page'); }
             else a.removeAttribute('aria-current');
         });
+        var parent = mainNav.querySelector('.main-nav-link');
+        if (parent) {
+            var on = childOn || parent.getAttribute('href') === '#/' + file;
+            parent.classList.toggle('active', on);
+            if (on) parent.setAttribute('aria-current', 'page');
+            else parent.removeAttribute('aria-current');
+        }
     }
 
     // ---- table of contents (right panel) --------------------------------------
