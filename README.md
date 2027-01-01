@@ -39,8 +39,8 @@ The site entry in the family switcher is `data-active="bollocks"` —
 Any static server works, e.g.:
 
 ```bash
-python3 -m http.server 8080
-# http://localhost:8080/
+python3 -m http.server 8931
+# http://localhost:8931/
 ```
 
 The global bar detects localhost and points sibling links at local dev ports.
