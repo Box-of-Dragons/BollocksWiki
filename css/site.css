@@ -86,3 +86,17 @@ ul > li > input[type="checkbox"] {
     top: 0.45em;
     margin: 0;
 }
+
+/* Collapsed 'Shipped' history — a quiet footnote under the open items */
+#doc details {
+    margin-top: 14px;
+}
+#doc details summary {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--body-light);
+    cursor: pointer;
+}
+#doc details[open] summary {
+    margin-bottom: 6px;
+}
