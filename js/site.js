@@ -2,10 +2,11 @@
  *
  * Fetches the guide pages from docs/user/ in XanthiaJo/BOLLOCKS (dev) over
  * raw.githubusercontent.com and renders them client-side with marked —
- * same convention as the StructuredChaos credits page. The top nav page
- * list is parsed out of docs/user/README.md's own links, so there is no
- * nav manifest to keep in sync — a page added to the guide's index joins
- * the nav automatically. The right panel is the current page's TOC.
+ * same convention as the StructuredChaos credits page. The top nav is
+ * driven by docs/user/_sidebar.md — its '**Group**' headings become
+ * dropdown parents and its '- [Title](File.md)' links the pages, so one
+ * manifest file owns grouping + order. Falls back to README.md's index
+ * links if the manifest is missing. The right panel is the page's TOC.
  *
  * Routing is hash-based:  #/Getting-Started.md  loads that page,
  * #/Page.md#anchor scrolls to a heading after render, and a bare #anchor
@@ -18,7 +19,6 @@
     var RAW = 'https://raw.githubusercontent.com/XanthiaJo/BOLLOCKS/' + BRANCH + '/docs/user/';
     var BLOB = 'https://github.com/XanthiaJo/BOLLOCKS/blob/' + BRANCH + '/docs/user/';
     var TREE = 'https://github.com/XanthiaJo/BOLLOCKS/tree/' + BRANCH + '/docs/user/';
-    var CONTENTS_API = 'https://api.github.com/repos/XanthiaJo/BOLLOCKS/contents/docs/user?ref=' + BRANCH;
     var DEFAULT_PAGE = 'README.md';
 
     var docEl = document.getElementById('doc');
@@ -47,13 +47,62 @@
     }
 
     // ---- top nav ------------------------------------------------------------
-    // The page list is injected into the shared site header's #main-nav —
-    // the set of local *.md links in README.md, in document order
-    // (deduplicated). Local = a bare filename, no path — links that reach
-    // outside docs/user (../, ../../AGENTS.md) are page content, not nav.
+    // The page list is injected into the shared site header's #main-nav,
+    // driven by docs/user/_sidebar.md — '**Group**' lines become dropdown
+    // parents (linked to their first page), '- [Title](File.md)' lines are
+    // the children. Ungrouped items are plain top-level links.
 
     var navTitles = {};
 
+    function parseSidebar(md) {
+        var groups = [];
+        var group = null;
+        md.split(/\r?\n/).forEach(function (line) {
+            var t = line.trim();
+            var gm = t.match(/^\*\*(.+?)\*\*\s*:?\s*$/);
+            if (gm) {
+                group = { title: gm[1], items: [] };
+                groups.push(group);
+                return;
+            }
+            var im = t.match(/^-\s+\[(.+?)\]\((.+?)\)/);
+            if (!im || !/^[\w-]+\.md$/i.test(im[2])) return;
+            if (!group) {
+                group = { title: null, items: [] };
+                groups.push(group);
+            }
+            group.items.push({ title: im[1], file: im[2] });
+            navTitles[im[2]] = im[1];
+        });
+        return groups.filter(function (g) { return g.items.length; });
+    }
+
+    function subItem(it) {
+        return '<a class="main-nav-submenu-link" href="#/' + it.file + '">' +
+            it.title + '</a>';
+    }
+
+    function renderNav(groups) {
+        var mainNav = document.getElementById('main-nav');
+        if (!mainNav) return;
+        var html = '';
+        groups.forEach(function (g) {
+            if (!g.title || g.items.length === 1) {
+                g.items.forEach(function (it) {
+                    html += '<div class="main-nav-item"><a class="main-nav-link" href="#/' +
+                        it.file + '">' + (g.items.length === 1 && g.title ? g.title : it.title) + '</a></div>';
+                });
+                return;
+            }
+            html += '<div class="main-nav-item has-submenu">' +
+                '<a class="main-nav-link" href="#/' + g.items[0].file + '">' + g.title + '</a>' +
+                '<div class="main-nav-submenu">' +
+                g.items.map(subItem).join('') + '</div></div>';
+        });
+        mainNav.innerHTML = html;
+    }
+
+    // Fallback: README.md's own index links as one flat 'Guide' dropdown.
     function localPageLinks(md) {
         var seen = {};
         var items = [];
@@ -64,62 +113,44 @@
             if (!/^[\w-]+\.md$/i.test(href) || seen[href]) continue;
             seen[href] = true;
             items.push({ title: m[1], file: href });
+            navTitles[href] = m[1];
         }
         return items;
     }
 
-    function renderNav(items) {
-        var mainNav = document.getElementById('main-nav');
-        if (!mainNav) return;
-        var html = '<div class="main-nav-item has-submenu">' +
-            '<a class="main-nav-link" href="#/' + DEFAULT_PAGE + '">Guide</a>' +
-            '<div class="main-nav-submenu">';
-        items.forEach(function (it) {
-            if (it.file === DEFAULT_PAGE) return;
-            navTitles[it.file] = it.title;
-            html += '<a class="main-nav-submenu-link" href="#/' + it.file +
-                '">' + it.title + '</a>';
-        });
-        html += '</div></div>';
-        mainNav.innerHTML = html;
-    }
-
-    function buildNav(md) {
-        var items = localPageLinks(md);
-        if (items.length > 1) {
-            renderNav(items);
-            return;
-        }
-        // README gave us nothing — fall back to the directory listing.
-        return fetch(CONTENTS_API).then(function (res) {
-            if (!res.ok) throw new Error(String(res.status));
-            return res.json();
-        }).then(function (files) {
-            var pages = files
-                .filter(function (f) { return /^[\w-]+\.md$/i.test(f.name) && f.name !== DEFAULT_PAGE; })
-                .sort(function (a, b) { return a.name.localeCompare(b.name); })
-                .map(function (f) { return { title: f.name.replace(/\.md$/i, '').replace(/-/g, ' '), file: f.name }; });
-            renderNav(pages);
+    function buildNav() {
+        return fetchMd('_sidebar.md').then(function (md) {
+            var groups = parseSidebar(md);
+            if (groups.length) { renderNav(groups); return; }
+            throw new Error('empty sidebar');
+        }).catch(function () {
+            return fetchMd(DEFAULT_PAGE).then(function (md) {
+                var items = localPageLinks(md);
+                if (!items.length) return;
+                renderNav([{ title: 'Guide', items: items }]);
+            });
         });
     }
 
     function markActive(file) {
         var mainNav = document.getElementById('main-nav');
         if (!mainNav) return;
-        var childOn = false;
-        mainNav.querySelectorAll('.main-nav-submenu-link').forEach(function (a) {
-            var match = a.getAttribute('href') === '#/' + file;
-            a.classList.toggle('active', match);
-            if (match) { childOn = true; a.setAttribute('aria-current', 'page'); }
-            else a.removeAttribute('aria-current');
+        mainNav.querySelectorAll('.main-nav-item').forEach(function (item) {
+            var parent = item.querySelector('.main-nav-link');
+            var childOn = false;
+            item.querySelectorAll('.main-nav-submenu-link').forEach(function (a) {
+                var match = a.getAttribute('href') === '#/' + file;
+                a.classList.toggle('active', match);
+                if (match) { childOn = true; a.setAttribute('aria-current', 'page'); }
+                else a.removeAttribute('aria-current');
+            });
+            if (parent) {
+                var on = childOn || parent.getAttribute('href') === '#/' + file;
+                parent.classList.toggle('active', on);
+                if (on) parent.setAttribute('aria-current', 'page');
+                else parent.removeAttribute('aria-current');
+            }
         });
-        var parent = mainNav.querySelector('.main-nav-link');
-        if (parent) {
-            var on = childOn || parent.getAttribute('href') === '#/' + file;
-            parent.classList.toggle('active', on);
-            if (on) parent.setAttribute('aria-current', 'page');
-            else parent.removeAttribute('aria-current');
-        }
     }
 
     // ---- table of contents (right panel) --------------------------------------
@@ -279,9 +310,7 @@
         }
     }
 
-    fetchMd(DEFAULT_PAGE).then(function (md) {
-        return buildNav(md);
-    }).catch(function () {
+    buildNav().catch(function () {
         // The single placeholder 'Guide' nav item from SITE_HEADER stays.
     }).then(route);
 
