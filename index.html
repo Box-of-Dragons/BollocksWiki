@@ -8,12 +8,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://structuredchaos.dev/css/shared.css?v=deploy">
+    <script>
+        // Shared-shell assets come from the root site — locally they load
+        // from the StructuredChaos repo served on its dev port (:4000),
+        // matching the family convention in docs/ui.md.
+        var SHARED_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ||
+            location.hostname.indexOf('.ddev.site') !== -1)
+            ? 'http://localhost:4000' : 'https://structuredchaos.dev';
+        document.write('<link rel="stylesheet" href="' + SHARED_BASE + '/css/shared.css?v=deploy">');
+        document.write('<script src="' + SHARED_BASE + '/js/global-bar.js?v=deploy" defer><\/script>');
+        document.write('<script src="' + SHARED_BASE + '/js/site-header.js?v=deploy" defer><\/script>');
+        document.write('<script src="' + SHARED_BASE + '/js/site-footer.js?v=deploy" defer><\/script>');
+    </script>
     <link rel="stylesheet" href="/css/site.css?v=deploy">
 </head>
 <body>
 <div id="global-bar" data-active="bollocks"></div>
-<script src="https://structuredchaos.dev/js/global-bar.js?v=deploy" defer></script>
 
 <script>window.SITE_HEADER = {
     brand: 'BOLLOCKS',
@@ -23,7 +33,6 @@
     github: 'https://github.com/XanthiaJo/BOLLOCKS'
 };</script>
 <div id="site-header"></div>
-<script src="https://structuredchaos.dev/js/site-header.js?v=deploy" defer></script>
 
 <section class="page-subheader">
     <div class="shell">
@@ -76,7 +85,6 @@
     buildInfoSrc: '/js/buildInfo.js'
 };</script>
 <div id="site-footer"></div>
-<script src="https://structuredchaos.dev/js/site-footer.js?v=deploy" defer></script>
 
 <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js" crossorigin="anonymous"></script>
 <script src="/js/site.js?v=deploy" defer></script>
