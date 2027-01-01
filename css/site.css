@@ -56,9 +56,12 @@
     height: auto;
 }
 
-/* Inline code inside headings — the chip look dwarfs heading text at h2 size */
+/* Inline code inside headings — no chip, just quieter monospace */
 h2 code, h3 code, h4 code {
-    font-size: 0.72em;
-    padding: 0.12em 0.32em;
+    font-size: 0.62em;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-weight: 400;
     vertical-align: baseline;
 }
