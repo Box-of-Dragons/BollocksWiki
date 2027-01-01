@@ -73,3 +73,8 @@ h2 code.hsub, h3 code.hsub, h4 code.hsub {
     margin-top: 4px;
     color: var(--body-light);
 }
+
+/* Task-list items already carry a checkbox — drop the en-dash marker */
+ul > li:has(> input[type="checkbox"])::before {
+    content: none;
+}
